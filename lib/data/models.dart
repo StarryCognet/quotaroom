@@ -571,6 +571,7 @@ class Account {
   const Account({
     required this.id,
     required this.name,
+    this.provider = 'opencode',
     this.workspaceHint = 'Default',
     this.resolvedWorkspaceId,
     this.hasToken = false,
@@ -580,6 +581,10 @@ class Account {
 
   final int id;
   final String name;
+
+  /// Which quota backend this account belongs to. `opencode` keeps the
+  /// original cookie + console API path; the other ids are API-key based.
+  final String provider;
   final String workspaceHint;
   final String? resolvedWorkspaceId;
   final bool hasToken;
@@ -588,12 +593,14 @@ class Account {
 
   Account copyWith({
     String? name,
+    String? provider,
     String? workspaceHint,
     String? resolvedWorkspaceId,
     bool? hasToken,
   }) => Account(
     id: id,
     name: name ?? this.name,
+    provider: provider ?? this.provider,
     workspaceHint: workspaceHint ?? this.workspaceHint,
     resolvedWorkspaceId: resolvedWorkspaceId ?? this.resolvedWorkspaceId,
     hasToken: hasToken ?? this.hasToken,
@@ -605,6 +612,7 @@ class Account {
     return Account(
       id: (row['id'] as num?)?.toInt() ?? 0,
       name: (row['name'] ?? 'Default').toString(),
+      provider: (row['provider'] ?? 'opencode').toString(),
       workspaceHint: (row['workspace_id'] ?? 'Default').toString(),
       resolvedWorkspaceId: row['resolved_workspace_id']?.toString(),
       hasToken: hasToken,

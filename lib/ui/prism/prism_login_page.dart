@@ -13,6 +13,7 @@ import '../widgets/dialogs.dart';
 import 'app_glyphs.dart';
 import 'paste_cookie_sheet.dart';
 import 'prism_route.dart';
+import 'provider_login_sheet.dart';
 
 /// FlClash-style login: a tinted card floating over the page surface.
 class PrismLoginPage extends StatefulWidget {
@@ -78,8 +79,35 @@ class _PrismLoginPageState extends State<PrismLoginPage> {
     }
   }
 
-  Future<bool> _finishLogin(String token) async {
+  Future<void> _openProviderLogin() async {
     final state = context.read<AppState>();
+    final credential = await showProviderLoginSheet(context, state.l10n);
+    if (credential == null || !mounted) return;
+    await _finishProviderLogin(credential);
+  }
+
+  Future<void> _finishProviderLogin(ProviderCredential credential) async {
+    final state = context.read<AppState>();
+    setState(() => _busy = true);
+    try {
+      await state.addAccountWithToken(
+        credential.key,
+        provider: credential.provider.id,
+        name: credential.provider.displayName,
+      );
+      if (!mounted) return;
+      _afterLoginSuccess(state);
+    } catch (e) {
+      if (!mounted) return;
+      BannerHost.maybeOf(
+        context,
+      )?.show('${state.l10n.t('loginFailed')}: $e', level: BannerLevel.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _finishLogin(String token) async {    final state = context.read<AppState>();
     _lastAuthFailure = false;
     setState(() => _busy = true);
     try {
@@ -250,6 +278,54 @@ class _PrismLoginPageState extends State<PrismLoginPage> {
               const SizedBox(height: 6),
               Text(
                 l10n.t('loginNote'),
+                textAlign: TextAlign.center,
+                style: AppTextStyle.caption2
+                    .of(context)
+                    .copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+            if (!widget.relogin) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: colorScheme.outlineVariant,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      '或',
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: colorScheme.outlineVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _busy ? null : _openProviderLogin,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const GlyphIcon(AppGlyphs.key, size: 18),
+                    const SizedBox(width: 8),
+                    Text(l10n.t('providerLoginBtn')),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.t('providerLoginNote'),
                 textAlign: TextAlign.center,
                 style: AppTextStyle.caption2
                     .of(context)

@@ -6,7 +6,7 @@
 
 > 所有套餐的额度空间，一眼看清。
 
-QuotaRoom 是一个本地优先的 OpenCode Go 用量面板，提供 **Android** 与 **Windows 桌面** 两个客户端：配额窗口、Token 构成、模型排行、使用记录集中在同一处，打开即见。手机和电脑共用同一套 Flutter 代码，数据分别保存在本机 SQLite 中，登录凭证只用于请求 opencode.ai 官方接口。
+QuotaRoom 是一个本地优先的多厂商额度面板，提供 **Android** 与 **Windows 桌面** 两个客户端：配额窗口、Token 构成、模型排行、使用记录集中在同一处，打开即见。目前支持 **OpenCode Go**（Cookie 登录 + 用量历史）、**OpenKodo** 与 **Command Code**（API Key 实时额度），**OpenDesign Go** 可在添加账户时查看套餐档位。手机和电脑共用同一套 Flutter 代码，数据分别保存在本机 SQLite 中，凭证只用于请求对应厂商的官方接口。
 
 QuotaRoom 是 [GoGauge (opencode-go-gauge)](https://github.com/yphyphyph/opencode-go-gauge) 的 **Flutter 移植版与品牌重构**。v2.3.0 起界面采用 FlClash 风格的 [prism_ui](https://github.com/chen08209/prism_ui)，项目按 **GPL-3.0** 开源（上游 GoGauge 代码保留 MIT）；不是 OpenCode、GoGauge 或 FlClash 官方发布的产品。
 
@@ -60,16 +60,17 @@ QuotaRoom 是 [GoGauge (opencode-go-gauge)](https://github.com/yphyphyph/opencod
 
 - 最新版：[GitHub Releases](https://github.com/StarryCognet/quotaroom/releases/latest)
 - 从 v2.4.0 起，每个 Release 同时提供：
-  - `QuotaRoom-v2.4.0.apk`：Android 7.0+ 安装包
-  - `QuotaRoom-v2.4.0-windows-x64-setup.exe`：Windows 安装版
-  - `QuotaRoom-v2.4.0-windows-x64.zip`：Windows 免安装便携版
-  - `QuotaRoom-v2.4.0-windows-x64-single.exe`：Windows 单文件自解压版
+  - `QuotaRoom-v2.5.0.apk`：Android 7.0+ 安装包
+  - `QuotaRoom-v2.5.0-windows-x64-setup.exe`：Windows 安装版
+  - `QuotaRoom-v2.5.0-windows-x64.zip`：Windows 免安装便携版
+  - `QuotaRoom-v2.5.0-windows-x64-single.exe`：Windows 单文件自解压版
   - `SHA256SUMS.txt` / `SHA256SUMS-windows.txt`：校验和
 
 > APK 使用项目固定的 release 签名（keystore 由 GitHub Actions Secrets 保存，不在仓库内），后续版本可直接覆盖升级。包名是 `com.starrycognet.quotaroom`，与旧版 GoGauge Mobile 是独立应用，可以并存。Windows 版解压即用，更新时解压覆盖原目录即可。
 
 ## 更新记录
 
+- **v2.5.0**：从 OpenCode Go 专用面板扩展为多厂商额度面板——新增 OpenKodo（`ok_live_` Key，5 小时 / 7 天 / 本月三窗口）与 Command Code（Studio API Key，月度额度 + 5 小时 / 每周窗口）实时额度；OpenDesign Go 在添加账户时展示套餐档位，暂不读取实时额度。登录页新增「添加其他厂商（API Key）」入口；数据库升级到 v4，账户新增 `provider` 列并自动迁移，账户去重按「厂商 + 凭证 + 工作区」判断；用量历史同步仍只对 OpenCode 生效。OpenCode 的 Cookie 登录方式不变。
 - **v2.4.0**：Windows 桌面壳补齐——系统托盘、关闭到托盘、开机隐藏启动、单实例、窗口位置 / 大小记忆、通知点击唤醒；安装版应用内更新会下载 setup、校验 SHA-256 并静默安装。新增全局搜索（`Ctrl+K`）、模型详情、会话详情、当前筛选 CSV 导出、自定义时间范围、数据管理（数据库大小 / 完整性检查 / VACUUM / 清理当前账号）、提醒阈值 / 夜间免打扰 / 通知历史。同一 Cookie 的不同工作区现在拆分为独立账号；同步增加跨 isolate 租约与“最后成功时间”；恢复数据不再被自动清理。页面最大宽度 1180px，支持系统减少动画。新增 macOS / Linux runner 与手动 CI 构建。
 - **v2.3.0**：全页面迁移到 FlClash 风格 prism_ui——首页、统计、记录（会话 / 明细 / Key）、账号、设置、关于、开源许可、登录页与 WebView 登录全部换新；桌面可折叠侧栏、移动悬浮 dock（下方无独立背景层）、squircle 卡片、tinted surface、bento 首页；页面 / 子 Tab / 路由切换、卡片入场、KPI 数值、进度条与图表绘制均带过渡动画。趋势图、柱状图、环形图、sparkline 改为 prism 配色 + CustomPainter，不再依赖 Material 页面或 fl_chart；项目许可证切换为 GPL-3.0（上游 GoGauge 代码保留 MIT）。
 - **v2.2.0**：新增 Windows 桌面端——FFI SQLite、Windows 凭据管理器存储 Cookie、浏览器登录 + 粘贴 Cookie、宽屏左侧导航与快捷键（`Ctrl+1…5`、`Ctrl+R`/`F5`）、Windows Toast 提醒、桌面「另存为」导出、更新公告识别 Windows 便携版 zip；Android 功能、包名、签名与数据格式保持不变。
@@ -103,6 +104,7 @@ This is a community-maintained Flutter port and rebrand of GoGauge, not an offic
 ### Android 与 Windows 共用
 
 - 配额空间：滚动 5 小时 / 每周 / 每月，进度条 + 剩余百分比 + 重置倒计时
+- 多厂商账户：OpenCode Go（Cookie）、OpenKodo / Command Code（API Key），同一面板分厂商展示额度窗口
 - 用量概览：缓存命中率、缓存命中量、总 Token、请求数、费用（USD/CNY 实时汇率）、会话数
 - 今日 24 小时输入/输出柱状图
 - Token 构成：输入 / 输出 / 推理 / 缓存读 / 缓存写 / 会话数
@@ -162,7 +164,7 @@ This is a community-maintained Flutter port and rebrand of GoGauge, not an offic
 从 [Releases](https://github.com/StarryCognet/quotaroom/releases/latest) 下载 APK 后直接安装（需允许「安装未知来源应用」），或：
 
 ```bash
-adb install -r QuotaRoom-v2.4.0.apk
+adb install -r QuotaRoom-v2.5.0.apk
 ```
 
 要求：Android 7.0+（minSdk 24），无需电脑常驻。安装后启动器名称是 **QuotaRoom**。
@@ -173,9 +175,9 @@ adb install -r QuotaRoom-v2.4.0.apk
 
 | 形态 | 文件 | 使用方式 |
 | --- | --- | --- |
-| 安装版 | `QuotaRoom-v2.4.0-windows-x64-setup.exe` | 双击安装，默认装到 `%LOCALAPPDATA%\Programs\QuotaRoom`，创建开始菜单 / 可选桌面快捷方式，可在「应用和功能」卸载；不需要管理员权限 |
-| 便携版 | `QuotaRoom-v2.4.0-windows-x64.zip` | 解压到任意目录，运行 `QuotaRoom.exe`；更新时解压覆盖 |
-| 单文件 | `QuotaRoom-v2.4.0-windows-x64-single.exe` | 只有一个 exe，双击后先自解压到临时目录再启动；首次启动可能多等几秒 |
+| 安装版 | `QuotaRoom-v2.5.0-windows-x64-setup.exe` | 双击安装，默认装到 `%LOCALAPPDATA%\Programs\QuotaRoom`，创建开始菜单 / 可选桌面快捷方式，可在「应用和功能」卸载；不需要管理员权限 |
+| 便携版 | `QuotaRoom-v2.5.0-windows-x64.zip` | 解压到任意目录，运行 `QuotaRoom.exe`；更新时解压覆盖 |
+| 单文件 | `QuotaRoom-v2.5.0-windows-x64-single.exe` | 只有一个 exe，双击后先自解压到临时目录再启动；首次启动可能多等几秒 |
 
 要求：Windows 10/11 x64。三种形态共用 `%APPDATA%\StarryCognet\QuotaRoom` 下的数据库和凭证，切换形态不会丢数据。安装版卸载不会删除这份用户数据。
 
@@ -215,6 +217,16 @@ dist/QuotaRoom-<version>-windows-x64-*.zip/.exe    # Windows 三种分发形态
 4. 在 App 中粘贴 `__Host-console_session=st_...` 或直接粘贴 `st_...`。
 
 > Cookie 等同于账号会话凭证，请勿分享。App 只把它用于请求 opencode.ai 官方接口。
+
+### 其他厂商：API Key
+
+登录页（或账号页添加账号）选择「添加其他厂商（API Key）」：
+
+1. 选 **OpenKodo**：在 Console → API keys 创建 `ok_live_...` Key，粘贴即可读取 5 小时 / 7 天 / 本月额度。
+2. 选 **Command Code**：在 Studio → API keys 创建 Key（CLI 与 API 共用），粘贴后读取月度额度与 5 小时 / 每周窗口。
+3. **OpenDesign Go**：目前只能查看套餐档位，实时额度请在 [Cloud 控制台](https://go.open-design.ai/console) 查看。
+
+> API Key 同样只保存在本机安全存储；额度请求为只读，不会创建密钥、修改套餐或产生费用。
 
 ## 从源码构建
 
@@ -358,6 +370,8 @@ THIRD_PARTY_NOTICES.md  上游 MIT、FlClash / prism_ui 与依赖许可说明
 - 官方明细接口只保留 30 天，超过 30 天的数据只能依赖本机历史累积。
 - macOS / Linux 已有 runner 和手动 CI 构建工作流，但没有签名、公证和正式 Release；当前正式支持平台仍是 Android + Windows。
 - 同一 Cookie 的不同工作区会拆分为独立账号；重新登录到不同工作区时会先询问，不会自动合并历史。
+- Command Code 的额度接口来自官方 CLI 使用的内部端点，尚未用真实 Key 做端到端验证；若返回 401，请确认 Key 来自 Studio → API keys。
+- OpenDesign Go 没有公开的额度查询接口，桌面端只展示套餐，实时额度请到 Cloud 控制台查看。
 
 ## 隐私
 

@@ -23,7 +23,7 @@ class AppDatabase {
     final database = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
           // The foreground app and Android's WorkManager isolate can open the
@@ -57,6 +57,11 @@ class AppDatabase {
               )
             ''');
           }
+          if (oldVersion < 4) {
+            await db.execute(
+              "ALTER TABLE accounts ADD COLUMN provider TEXT NOT NULL DEFAULT 'opencode'",
+            );
+          }
         },
       ),
     );
@@ -81,6 +86,7 @@ class AppDatabase {
       CREATE TABLE accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL DEFAULT 'Default',
+        provider TEXT NOT NULL DEFAULT 'opencode',
         workspace_id TEXT NOT NULL DEFAULT 'Default',
         resolved_workspace_id TEXT,
         created_at TEXT NOT NULL,

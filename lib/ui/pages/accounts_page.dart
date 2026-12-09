@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../../core/i18n.dart';
 import '../../data/models.dart';
+import '../../data/quota_provider.dart';
 import '../../state/app_state.dart';
 import '../prism/app_glyphs.dart';
 import '../prism/prism_login_page.dart';
@@ -335,6 +336,16 @@ class _AccountCard extends StatelessWidget {
                             background: scheme.primaryContainer,
                           ),
                         ],
+                        if (account.provider != QuotaProviderId.opencode) ...[
+                          const SizedBox(width: 6),
+                          _Badge(
+                            text: ProviderInfoCatalog.byId(
+                              account.provider,
+                            ).displayName,
+                            color: scheme.tertiary,
+                            background: scheme.tertiaryContainer,
+                          ),
+                        ],
                         if (!account.hasToken) ...[
                           const SizedBox(width: 6),
                           _Badge(
@@ -348,7 +359,9 @@ class _AccountCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       account.hasToken
-                          ? '${l10n.t('lastSync')} $lastSyncText · ${maskWorkspace(account.resolvedWorkspaceId ?? account.workspaceHint)}'
+                          ? account.provider == QuotaProviderId.opencode
+                                ? '${l10n.t('lastSync')} $lastSyncText · ${maskWorkspace(account.resolvedWorkspaceId ?? account.workspaceHint)}'
+                                : '${l10n.t('lastSync')} $lastSyncText · API Key'
                           : l10n.t('loginRequired'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

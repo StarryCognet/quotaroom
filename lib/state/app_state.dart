@@ -17,6 +17,7 @@ import '../data/models.dart';
 import '../data/notification_service.dart';
 import '../data/opencode_api.dart';
 import '../data/prefs.dart';
+import '../data/quota_provider.dart';
 import '../data/settings_repository.dart';
 import '../data/sync_service.dart';
 import '../data/update_service.dart';
@@ -564,21 +565,33 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return result;
   }
 
-  Future<void> addAccountWithToken(String rawToken, {String? name}) async {
+  Future<void> addAccountWithToken(
+    String rawToken, {
+    String? name,
+    String provider = QuotaProviderId.opencode,
+  }) async {
     final token = rawToken.trim();
     if (token.isEmpty) {
-      throw const OpenCodeApiException('Cookie 为空');
+      throw const OpenCodeApiException('凭证为空');
     }
     authRequired = false;
     errorMessage = null;
     _errorFromSync = false;
-    final workspace = await api.resolveWorkspace('Default', token);
+    final isOpencode = provider == QuotaProviderId.opencode;
+    final String workspaceId;
+    String? resolvedName;
+    if (isOpencode) {
+      final workspace = await api.resolveWorkspace('Default', token);
+      workspaceId = workspace.id;
+      resolvedName = workspace.name.isEmpty ? null : workspace.name;
+    } else {
+      workspaceId = 'Default';
+    }
     final account = await accountRepo.addAccount(
       token: token,
-      workspaceId: workspace.id,
-      name: name == null || name.trim().isEmpty
-          ? (workspace.name.isEmpty ? null : workspace.name)
-          : name.trim(),
+      workspaceId: workspaceId,
+      provider: provider,
+      name: name == null || name.trim().isEmpty ? resolvedName : name.trim(),
     );
     await accountRepo.setActive(account.id);
     await reloadAccounts();
@@ -588,8 +601,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await refreshDashboard(forceQuota: true);
     await refreshOverviews();
     startAutoSync();
-    // First login pulls the 30-day history in the background.
-    unawaited(_backgroundFullSync());
+    // Usage history only exists on OpenCode's console; API-key providers just
+    // need the quota window, which refreshDashboard already fetched.
+    if (isOpencode) {
+      unawaited(_backgroundFullSync());
+    }
   }
 
   Future<void> reloginActiveWithToken(String rawToken) async {

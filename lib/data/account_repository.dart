@@ -129,6 +129,7 @@ class AccountRepository {
   Future<Account> addAccount({
     required String token,
     required String workspaceId,
+    String provider = 'opencode',
     String? name,
     bool setActive = true,
   }) {
@@ -140,6 +141,7 @@ class AccountRepository {
       final existingAccounts = await listAccounts();
       var tokenAlreadyExists = false;
       for (final account in existingAccounts) {
+        if (account.provider != provider) continue;
         final existingToken = await tokens.read(account.id);
         if (existingToken == null || existingToken.trim() != normalized) {
           continue;
@@ -158,8 +160,11 @@ class AccountRepository {
       }
       // Fresh install / re-login of the only account: fill the seeded empty
       // row instead of leaving an unused "Default" account next to the real
-      // one. This is only safe when there is no token yet.
-      if (existingAccounts.length == 1 && !existingAccounts.single.hasToken) {
+      // one. This is only safe when there is no token yet and the seeded row
+      // belongs to the same provider.
+      if (existingAccounts.length == 1 &&
+          !existingAccounts.single.hasToken &&
+          existingAccounts.single.provider == provider) {
         final only = existingAccounts.single;
         await tokens.write(only.id, normalized);
         await saveWorkspace(only.id, hint: workspace, resolved: workspace);
@@ -181,6 +186,7 @@ class AccountRepository {
           : 'User ${count + 1}';
       final id = await db.insert('accounts', {
         'name': trimmedName.isEmpty ? fallbackName : trimmedName,
+        'provider': provider,
         'workspace_id': workspace,
         'resolved_workspace_id': workspace == 'Default' ? null : workspace,
         'created_at': now,

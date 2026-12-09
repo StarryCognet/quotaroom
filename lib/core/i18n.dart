@@ -269,6 +269,8 @@ class L10n {
     'welcomeFeat3': '数据仅保存在本机，安全私密',
     'loginBtn': '立即登录',
     'loginNote': '点击后将打开 opencode.ai 控制台登录页完成登录。',
+    'providerLoginBtn': '添加其他厂商（API Key）',
+    'providerLoginNote': '支持 OpenKodo、Command Code 的实时额度；OpenDesign 暂只展示套餐。',
     'desktopLoginBtn': '在浏览器中登录',
     'desktopLoginNote':
         '浏览器会打开 opencode.ai。登录后从开发者工具复制 __Host-console_session，回到这里粘贴即可。',
@@ -725,6 +727,9 @@ class L10n {
     'welcomeFeat3': 'All data stays on your device — private & safe',
     'loginBtn': 'Login Now',
     'loginNote': 'Clicking opens the opencode.ai console sign-in page.',
+    'providerLoginBtn': 'Add another provider (API key)',
+    'providerLoginNote':
+        'Live quota for OpenKodo and Command Code; OpenDesign shows plans only for now.',
     'desktopLoginBtn': 'Sign in with browser',
     'desktopLoginNote': 'Your browser opens opencode.ai. After signing in, copy __Host-console_session from dev tools and paste it back here.',
     'desktopOpenBrowserFailed':

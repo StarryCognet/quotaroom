@@ -3,6 +3,7 @@ import 'dart:async';
 import 'account_repository.dart';
 import 'models.dart';
 import 'opencode_api.dart';
+import 'quota_provider.dart';
 import 'settings_repository.dart';
 import 'usage_repository.dart';
 
@@ -20,12 +21,17 @@ class SyncService {
     required this.usage,
     required this.settings,
     required this.api,
-  });
+    Map<String, QuotaProvider>? providers,
+  }) : providers = providers ?? buildQuotaProviders();
 
   final AccountRepository accounts;
   final UsageRepository usage;
   final SettingsRepository settings;
   final OpenCodeApi api;
+
+  /// API-key based quota backends. OpenCode keeps its own cookie-based path
+  /// and is not in this map.
+  final Map<String, QuotaProvider> providers;
 
   static const int pageLimit = 100;
   static const int maxFullPages = 1000;
@@ -51,6 +57,9 @@ class SyncService {
 
   void dispose() {
     _progressController.close();
+    for (final provider in providers.values) {
+      provider.close();
+    }
   }
 
   void _emit(SyncProgress next) {
@@ -67,11 +76,20 @@ class SyncService {
     _running = true;
     var leaseHeld = false;
     try {
-      final targets = (await accounts.listAccounts())
-          .where((account) => account.hasToken)
+      final allAccounts = await accounts.listAccounts();
+      final targets = allAccounts
+          .where(
+            (account) =>
+                account.hasToken && account.provider == QuotaProviderId.opencode,
+          )
           .toList();
       if (targets.isEmpty) {
-        return const SyncResult(ok: false, error: '未登录');
+        // API-key accounts have no usage history to pull; only report a
+        // missing login when nothing is configured at all.
+        final anyCredential = allAccounts.any((account) => account.hasToken);
+        return anyCredential
+            ? const SyncResult(ok: true)
+            : const SyncResult(ok: false, error: '未登录');
       }
       final activeId = (await accounts.activeAccount())?.id;
       if (!await usage.acquireSyncLease(_leaseOwner)) {
@@ -171,6 +189,11 @@ class SyncService {
       final active = await accounts.activeAccount();
       if (active == null || !active.hasToken) {
         return const SyncResult(ok: false, error: '未登录');
+      }
+      // Usage history is an OpenCode console concept; API-key providers only
+      // expose quota windows, so a full sync for them is a no-op.
+      if (active.provider != QuotaProviderId.opencode) {
+        return const SyncResult(ok: true);
       }
       if (!await usage.acquireSyncLease(_leaseOwner)) {
         return const SyncResult(ok: false, error: '另一个同步任务正在进行（可能来自后台任务）');
@@ -462,10 +485,15 @@ class SyncService {
       _cacheQuota(account.id, result, now, generation);
       return result;
     }
-    final result = await api.fetchQuota(
-      token,
-      workspaceHint: account.resolvedWorkspaceId ?? account.workspaceHint,
-    );
+    final QuotaResult result;
+    if (account.provider == QuotaProviderId.opencode) {
+      result = await api.fetchQuota(
+        token,
+        workspaceHint: account.resolvedWorkspaceId ?? account.workspaceHint,
+      );
+    } else {
+      result = await _fetchProviderQuota(account, token, now);
+    }
     if (!identical(_generationFor(account.id), generation)) {
       // The token/workspace changed while this request was in flight. Never
       // let the previous identity's quota land in the new cache.
@@ -479,13 +507,57 @@ class SyncService {
     return result;
   }
 
+  Future<QuotaResult> _fetchProviderQuota(
+    Account account,
+    String token,
+    DateTime now,
+  ) async {
+    final provider = providers[account.provider];
+    if (provider == null) {
+      return QuotaResult(
+        name: account.name,
+        workspaceId: account.workspaceHint,
+        success: false,
+        updatedAt: now.toUtc(),
+        error: '暂不支持该厂商',
+      );
+    }
+    try {
+      final snapshot = await provider.fetch(token);
+      final windows = snapshot.windows;
+      return QuotaResult(
+        name: account.name,
+        workspaceId: provider.info.displayName,
+        success: windows.isNotEmpty,
+        updatedAt: now.toUtc(),
+        windows: windows,
+        error: windows.isEmpty ? '暂无可展示的额度窗口' : null,
+      );
+    } on QuotaProviderException catch (e) {
+      return QuotaResult(
+        name: account.name,
+        workspaceId: provider.info.displayName,
+        success: false,
+        updatedAt: now.toUtc(),
+        error: e.message,
+      );
+    } catch (e) {
+      return QuotaResult(
+        name: account.name,
+        workspaceId: provider.info.displayName,
+        success: false,
+        updatedAt: now.toUtc(),
+        error: e.toString(),
+      );
+    }
+  }
+
   void _cacheQuota(
     int accountId,
     QuotaResult result,
     DateTime at,
     Object generation,
-  ) {
-    if (!identical(_generationFor(accountId), generation)) return;
+  ) {    if (!identical(_generationFor(accountId), generation)) return;
     _quotaCache[accountId] = _QuotaCacheEntry(result, at);
   }
 
